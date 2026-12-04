@@ -783,9 +783,10 @@ type WaitingTerminalActivityDetector interface {
 // PromptReadinessHints describes when an after-start prompt should be sent.
 // Empty patterns mean "send immediately" unless the adapter also implements
 // TerminalActivityDetector, in which case AO waits for an authoritative idle
-// detection. A non-positive timeout always preserves immediate delivery.
+// detection. Without RequireReady, a non-positive timeout preserves immediate delivery.
 type PromptReadinessHints struct {
-	// RequireReady refuses delivery when startup markers are absent or the wait budget expires.
+	// RequireReady refuses delivery when startup markers are absent or the wait
+	// budget expires, instead of falling back to best-effort delivery.
 	RequireReady bool
 	// RequireCurrentLaunchSignal requires the lifecycle's first signal for this launch in addition
 	// to a terminal marker. This prevents preserved pane history from proving current readiness.

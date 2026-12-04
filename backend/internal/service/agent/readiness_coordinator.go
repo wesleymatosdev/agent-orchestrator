@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"runtime"
 	"slices"
 	"sort"
 	"sync"
@@ -587,6 +588,13 @@ func (c *readinessCoordinator) runCheck(id string, purpose domain.AgentReadiness
 
 func (c *readinessCoordinator) checkInstallation(item agentregistry.HarnessAgent, presenceOnly bool) (domain.AgentInstallationObservation, bool) {
 	attempted := c.now()
+	// Linux-only harnesses are reported unavailable at registration level so
+	// pickers never offer them on this host; the driver keeps its own runtime
+	// check as the backstop.
+	if item.Harness.LinuxOnly() && runtime.GOOS != "linux" {
+		return successfulInstallation(attempted, domain.AgentInstallationNotInstalled, domain.AgentReadinessReasonNotInstalled,
+			item.Manifest.Name+" requires Linux; this host cannot run its native Chat process."), false
+	}
 	timeout := c.installTimeout
 	if timeout == defaultInstallCheckTimeout {
 		switch item.Harness {

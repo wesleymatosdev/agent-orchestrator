@@ -2401,7 +2401,8 @@ func reconcileHarnessConstraint(db *sql.DB) error {
 	needsOpenInterpreter := !strings.Contains(schema, "'open-interpreter'")
 	needsTau := !strings.Contains(schema, "'tau'")
 	needsMastraCode := !strings.Contains(schema, "'mastra-code'")
-	if !needsMastraCode && !needsNativeAssistant && !needsMemcode && !needsStakpak && !needsMuse && !needsKimchi && !needsPrimeAgent && !needsOMP && !needsGemini && !needsUnreal && !needsCodewhale && !needsMiMo && !needsDeepSeek && !needsOpenHands && !needsCommandCode && !needsDockerAgent && !needsFX && !needsOpenCodeV2 && !needsMiniMaxCode && !needsOpenInterpreter && !needsTau {
+	needsZCode := !strings.Contains(schema, "'zcode'")
+	if !needsMastraCode && !needsNativeAssistant && !needsMemcode && !needsStakpak && !needsMuse && !needsKimchi && !needsPrimeAgent && !needsOMP && !needsGemini && !needsUnreal && !needsCodewhale && !needsMiMo && !needsDeepSeek && !needsOpenHands && !needsCommandCode && !needsDockerAgent && !needsFX && !needsOpenCodeV2 && !needsMiniMaxCode && !needsOpenInterpreter && !needsTau && !needsZCode {
 		return nil
 	}
 	if _, err := db.Exec(`PRAGMA writable_schema = ON`); err != nil {
@@ -2591,10 +2592,18 @@ func reconcileHarnessConstraint(db *sql.DB) error {
 	if needsMemcode {
 		repairs = append(repairs, replacement{"'fake'))", "'memcode', 'fake'))"})
 	}
+	// ZCode's migration is sequential (0217), so on a fresh database it runs
+	// right after memcode's (0202) and before the later timestamped harness
+	// migrations. Same anchor shape as the DeepSeek repair: any database that
+	// missed the zcode harness migration still ends with the 'fake' fixture
+	// harness.
+	if needsZCode {
+		repairs = append(repairs, replacement{"'fake'))", "'zcode', 'fake'))"})
+	}
 	if needsStakpak {
 		repairs = append(repairs, replacement{"'fake'))", "'stakpak', 'fake'))"})
 	}
-	// Docker Agent comes last, matching the migration order of a fresh database.
+	// Docker Agent comes after Stakpak, matching the migration order of a fresh database.
 	if needsDockerAgent {
 		repairs = append(repairs, replacement{"'fake'))", "'docker-agent', 'fake'))"})
 	}

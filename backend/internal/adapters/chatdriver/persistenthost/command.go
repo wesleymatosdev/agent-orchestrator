@@ -8,7 +8,7 @@ import (
 )
 
 // ErrCommandUsage distinguishes invalid arguments from runtime failures.
-var ErrCommandUsage = errors.New("chat-host requires <session> <data-dir> <workdir> [acp|unreal <fingerprint>] -- <provider> [args...]")
+var ErrCommandUsage = errors.New("chat-host requires <session> <data-dir> <workdir> [acp|unreal|zcode <fingerprint>] -- <provider> [args...]")
 
 // RunCommand serves both the packaged host executable and the CLI fallback.
 func RunCommand(ctx context.Context, args []string) error {
@@ -24,7 +24,7 @@ func commandConfig(args []string) (Config, error) {
 	protocol := ProtocolRaw
 	fingerprint := ""
 	separator := 3
-	if len(args) > 3 && (args[3] == string(ProtocolACP) || args[3] == string(ProtocolUnreal)) {
+	if len(args) > 3 && (args[3] == string(ProtocolACP) || args[3] == string(ProtocolUnreal) || args[3] == string(ProtocolZCode)) {
 		protocol = Protocol(args[3])
 		if len(args) > 4 {
 			fingerprint = strings.TrimSpace(args[4])

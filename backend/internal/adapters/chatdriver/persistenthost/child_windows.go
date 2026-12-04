@@ -31,7 +31,7 @@ func configureProviderProcess(cmd *exec.Cmd) {
 // before its first instruction can spawn descendants. The host is not in the
 // job. Closing it before Run's final child.Wait terminates descendants whose
 // bridge already exited, releasing inherited pipes so host cleanup can finish.
-func startProviderProcess(cmd *exec.Cmd) (func(), error) {
+func startProviderProcess(cmd *exec.Cmd, _ *providerOwnership) (func(), error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create provider job: %w", err)
@@ -101,7 +101,7 @@ func resumeProviderProcess(pid int) error {
 	return err
 }
 
-func killProviderProcess(ctx context.Context, cmd *exec.Cmd) error {
+func killProviderProcess(ctx context.Context, cmd *exec.Cmd, _ *providerOwnership) error {
 	if cmd.Process == nil {
 		return nil
 	}
@@ -170,3 +170,5 @@ func hostFileBusy(err error) bool {
 	return errors.Is(err, windows.ERROR_SHARING_VIOLATION) ||
 		errors.Is(err, windows.ERROR_ACCESS_DENIED)
 }
+
+func configureProviderOwnership(_ Protocol) (*providerOwnership, error) { return nil, nil }

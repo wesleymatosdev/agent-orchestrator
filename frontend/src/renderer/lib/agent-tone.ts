@@ -41,6 +41,7 @@ const AGENT_HUES: Record<AgentId, number | null> = {
 	"mastra-code": null,
 	"docker-agent": null,
 	memcode: 140,
+	zcode: null,
 	hermes: 75,
 	stakpak: 215,
 	"open-interpreter": null,

@@ -49,6 +49,7 @@ const (
 	HarnessStakpak         AgentHarness = "stakpak"
 	HarnessOpenInterpreter AgentHarness = "open-interpreter"
 	HarnessTau             AgentHarness = "tau"
+	HarnessZCode           AgentHarness = "zcode"
 	// HarnessFake is retained for existing test fixtures and historical session
 	// rows, but is not user-selectable.
 	HarnessFake AgentHarness = "fake"
@@ -63,13 +64,20 @@ var AllHarnesses = []AgentHarness{
 	HarnessCline, HarnessKimi, HarnessMuse, HarnessKiro, HarnessKilocode, HarnessVibe, HarnessPi,
 	HarnessKimchi, HarnessPrimeAgent, HarnessAutohand,
 	HarnessOMP, HarnessFX, HarnessUnreal, HarnessCodewhale, HarnessMiMoCode, HarnessMiniMaxCode, HarnessDeepSeek, HarnessOpenHands,
-	HarnessCommandCode, HarnessMastraCode, HarnessDockerAgent, HarnessMemcode, HarnessHermes, HarnessStakpak, HarnessOpenInterpreter, HarnessTau,
+	HarnessCommandCode, HarnessMastraCode, HarnessDockerAgent, HarnessMemcode, HarnessZCode, HarnessHermes, HarnessStakpak, HarnessOpenInterpreter, HarnessTau,
 }
 
 // ChatOnly reports whether h has no terminal interface, so every session on it
 // runs in Chat.
 func (h AgentHarness) ChatOnly() bool {
-	return h == HarnessUnreal || h == HarnessDockerAgent
+	return h == HarnessUnreal || h == HarnessDockerAgent || h == HarnessZCode
+}
+
+// LinuxOnly reports whether h can only run on a Linux host. Readiness and
+// registration surfaces use this to keep the harness unavailable elsewhere;
+// the chat driver's own platform check stays as the runtime backstop.
+func (h AgentHarness) LinuxOnly() bool {
+	return h == HarnessZCode
 }
 
 // IsKnown reports whether h is one of the supported harnesses.

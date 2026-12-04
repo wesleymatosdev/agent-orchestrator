@@ -43,6 +43,7 @@ export const AGENT_OPTIONS = [
 	"docker-agent",
 	"tau",
 	"memcode",
+	"zcode",
 	"hermes",
 	"stakpak",
 ] as const;
@@ -98,6 +99,7 @@ export const AGENT_LABELS: Record<AgentId, string> = {
 	"docker-agent": "Docker Agent",
 	tau: "Tau",
 	memcode: "memcode",
+	zcode: "ZCode",
 	"hermes": "Hermes Agent",
 	stakpak: "Stakpak",
 };

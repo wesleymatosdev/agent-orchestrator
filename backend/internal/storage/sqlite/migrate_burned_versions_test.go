@@ -247,6 +247,7 @@ var shippedMigrations = map[int64]string{
 	20261031021251693: "20261031021251693_session_interface_transitions_degraded_kind.sql",
 	20261031173315209: "20261031173315209_usage_event_provider_message_id.sql",
 	20261031173316629: "20261031173316629_usage_long_context_reprice.sql",
+	217:               "0217_allow_zcode_harness.sql",
 	20261101055144579: "20261101055144579_conversation_message_authored_by_user.sql",
 	20261101145613011: "20261101145613011_repository_renames.sql",
 	20261101192928401: "20261101192928401_add_shell_terminal_command_owner.sql",

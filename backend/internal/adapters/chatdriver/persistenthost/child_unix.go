@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package persistenthost
 
@@ -17,7 +17,7 @@ func configureProviderProcess(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
-func startProviderProcess(cmd *exec.Cmd) (func(), error) {
+func startProviderProcess(cmd *exec.Cmd, _ *providerOwnership) (func(), error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -26,7 +26,7 @@ func startProviderProcess(cmd *exec.Cmd) (func(), error) {
 
 // killProviderProcess asks the provider's process group to exit before it
 // kills it, so the agent can stop the commands it runs in groups of their own.
-func killProviderProcess(_ context.Context, cmd *exec.Cmd) error {
+func killProviderProcess(_ context.Context, cmd *exec.Cmd, _ *providerOwnership) error {
 	if cmd.Process == nil {
 		return nil
 	}
@@ -53,3 +53,5 @@ func openHostFile(path string) (*os.File, error) {
 
 // hostFileBusy is a Windows sharing conflict, which Unix does not have.
 func hostFileBusy(error) bool { return false }
+
+func configureProviderOwnership(_ Protocol) (*providerOwnership, error) { return nil, nil }

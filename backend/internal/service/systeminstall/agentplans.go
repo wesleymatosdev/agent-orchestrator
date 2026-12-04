@@ -56,6 +56,7 @@ var agentDocumentationURLs = map[Target]string{
 	TargetCommandCode:     "https://commandcode.ai/docs/quickstart",
 	TargetMastraCode:      "https://github.com/mastra-ai/mastra/tree/8a0fd46222d8737e4c369291a3efa59e632aadbd/mastracode",
 	TargetDockerAgent:     "https://docs.docker.com/ai/docker-agent/getting-started/installation/",
+	TargetZCode:           "https://github.com/zai-org/ZCode",
 	TargetHermes:          "https://github.com/NousResearch/hermes-agent",
 	TargetStakpak:         "https://github.com/stakpak/agent#installation",
 	TargetOpenInterpreter: "https://www.openinterpreter.com/docs/terminal/install",
@@ -336,6 +337,17 @@ func (s requestPlanner) agentMethodPlans(target Target, operation AgentOperation
 		} else {
 			plans = []Plan{{Target: target, Method: "manual", Unsupported: true, Reason: "Download stakpak-windows-x86_64.zip from the official GitHub release and put stakpak.exe on PATH", DocsURL: agentDocumentationURLs[target]}}
 		}
+	case TargetZCode:
+		// ZCode is open source (zai-org/ZCode, Apache-2.0). The desktop
+		// release bundles only the protocol runtime, and similarly named npm
+		// packages are not official ZCode distributions, so Orchestrator
+		// requires the source-built CLI on PATH and drives it through
+		// `zcode app-server`.
+		plans = []Plan{manualPlan(
+			target,
+			"Build the CLI from the official open-source repo https://github.com/zai-org/ZCode: install Node >= 24 and pnpm, run `pnpm install` at the repo root, then `pnpm -r build` inside apps/zcode-cli, and expose apps/zcode-cli/packages/cli/dist/zcode.cjs (or a wrapper for it) as `zcode` on PATH. Orchestrator runs Chat through `zcode app-server`. The desktop release does not include the CLI, and similarly named npm packages are not official ZCode distributions.",
+			agentDocumentationURLs[target],
+		)}
 	default:
 		plans = []Plan{{Target: target, Unsupported: true, Method: "manual", Reason: "unknown install target"}}
 	}

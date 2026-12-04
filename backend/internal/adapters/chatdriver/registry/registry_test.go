@@ -37,6 +37,7 @@ func TestShippedChatDrivers(t *testing.T) {
 		domain.HarnessDockerAgent,
 		domain.HarnessCopilot,
 		domain.HarnessAgy,
+		domain.HarnessZCode,
 		domain.HarnessHermes,
 	} {
 		if !r.SupportsChat(harness) {

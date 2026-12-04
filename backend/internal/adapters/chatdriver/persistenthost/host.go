@@ -48,6 +48,12 @@ const (
 // Protocol selects the provider-wire behavior owned by the host.
 type Protocol string
 
+// providerOwnership carries one host Run's Linux child-subreaper state. The
+// subreaper bit is a property of the host process, but the flag tracking it
+// lives here instead of a package global, so concurrent hosts and tests
+// cannot observe or leak each other's enablement state.
+type providerOwnership struct{ subreaperEnabled bool }
+
 const (
 	// ProtocolRaw preserves the original newline-delimited forwarding profile.
 	ProtocolRaw Protocol = ""
@@ -56,6 +62,8 @@ const (
 	// ProtocolUnreal preserves Unreal Agent's AO-private JSONL stream while
 	// fencing ownership with the same stable launch identity used by ACP hosts.
 	ProtocolUnreal Protocol = "unreal"
+	// ProtocolZCode preserves native NDJSON and fences its launch ownership.
+	ProtocolZCode Protocol = "zcode"
 
 	// ACPPromptResultMethod is an AO-private notification emitted when an ACP
 	// prompt finishes after the daemon attachment that issued it has gone away.
@@ -681,6 +689,10 @@ func Run(ctx context.Context, cfg Config) error {
 	}
 	defer func() { _ = listener.Close() }()
 
+	ownership, err := configureProviderOwnership(cfg.Protocol)
+	if err != nil {
+		return err
+	}
 	child := aoprocess.Command(cfg.Argv[0], cfg.Argv[1:]...) //nolint:gosec // provider argv is constructed by AO's driver.
 	child.Dir = cfg.Workdir
 	child.Env = cfg.Env
@@ -706,7 +718,7 @@ func Run(ctx context.Context, cfg Config) error {
 		defer func() { _ = adapterLog.Close() }()
 		child.Stderr = adapterLog
 	}
-	closeProviderTree, err := startProviderProcess(child)
+	closeProviderTree, err := startProviderProcess(child, ownership)
 	if err != nil {
 		return err
 	}
@@ -721,7 +733,7 @@ func Run(ctx context.Context, cfg Config) error {
 		Address:              listener.Addr().String(), Token: token, PID: os.Getpid(), StartedAt: time.Now().UTC(),
 	}
 	if err := writeDescriptor(cfg.DataDir, d); err != nil {
-		_ = killProviderProcess(context.WithoutCancel(ctx), child)
+		_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 		return err
 	}
 	path, _ := descriptorPath(cfg.DataDir, cfg.SessionID)
@@ -735,7 +747,7 @@ func Run(ctx context.Context, cfg Config) error {
 	if cfg.Protocol == ProtocolACP {
 		h.acp, err = newACPRelay(ctx, filepath.Join(filepath.Dir(path), "acp-prompt.journal"))
 		if err != nil {
-			_ = killProviderProcess(context.WithoutCancel(ctx), child)
+			_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 			return err
 		}
 		defer func() { _ = h.acp.close(context.WithoutCancel(ctx)) }()
@@ -776,7 +788,7 @@ func Run(ctx context.Context, cfg Config) error {
 			// process tree is the ownership boundary, so explicit shutdown reaps
 			// any descendant that did not follow stdin closure.
 			reapProvider()
-			_ = killProviderProcess(context.WithoutCancel(ctx), child)
+			_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 			return
 		case <-time.After(grace):
 		}
@@ -800,13 +812,13 @@ func Run(ctx context.Context, cfg Config) error {
 			}
 		}
 		reapProvider()
-		_ = killProviderProcess(context.WithoutCancel(ctx), child)
+		_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 	}
 	var runErr error
 	select {
 	case runErr = <-providerDone:
 		reapProvider()
-		_ = killProviderProcess(context.WithoutCancel(ctx), child)
+		_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 	case <-h.shutdown:
 		stopProvider()
 	case <-ctx.Done():
@@ -814,7 +826,7 @@ func Run(ctx context.Context, cfg Config) error {
 		stopProvider()
 	case err := <-acceptDone:
 		if err != nil && !errors.Is(err, net.ErrClosed) {
-			_ = killProviderProcess(context.WithoutCancel(ctx), child)
+			_ = killProviderProcess(context.WithoutCancel(ctx), child, ownership)
 			return err
 		}
 	}
